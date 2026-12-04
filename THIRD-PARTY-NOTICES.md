@@ -46,6 +46,7 @@ These are used at run time but are not bundled in this repository. Their own ter
 | Asset(s) | Origin | Licence |
 |---|---|---|
 | `ImageProjector.Wpf/app.ico`, `ImageProjector.Wpf/Assets/projector.png`, `images/icon.png` | Drawn in code by `tools/IconMaker` in this repository | MIT (as part of this project) |
+| `images/screenshot.png` | Screenshot of the app by the author; the slides in it are the banners of the author's own apps | MIT (as part of this project) |
 | The built-in slide change sound | Synthesized at run time by `ProjectorSound.cs` in this repository | MIT (as part of this project) |
 | `ImageProjector.Wpf/Map/images/marker-icon-2x.png`, `marker-icon.png`, `marker-shadow.png` | Leaflet 1.9.4 marker images | BSD-2-Clause (Leaflet) |
 | `ImageProjector.Wpf/Assets/bmc-button.png` | Buy Me a Coffee's official yellow button from their brand assets, resized by the author; links to the author's own Buy Me a Coffee page | Buy Me a Coffee brand asset, used as they provide it for creators' links; not covered by this project's MIT License |
