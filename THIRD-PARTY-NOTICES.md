@@ -1,0 +1,55 @@
+# Third-party notices
+
+**ImageProjector** is © 2026 Per Hejndorf and is licensed under the [MIT License](LICENSE), except where stated below. This file lists the third-party components and assets it uses, each under its own licence. Licence texts and copyright notices are kept by the upstream projects at the *Source* links; where a licence requires its notice to travel with binaries, the upstream package already carries it.
+
+_Last reviewed: 2026-12-04. Versions are the ones resolved in this repository at that date; Dependabot keeps them current, so check the project files for the exact version of a given release._
+
+## Libraries included in the application
+
+| Library | Version | Licence | Source | Modified |
+|---|---|---|---|---|
+| MetadataExtractor | 2.9.3 | Apache-2.0 | [NuGet](https://www.nuget.org/packages/MetadataExtractor/2.9.3) · [source](https://github.com/drewnoakes/metadata-extractor-dotnet) | No |
+| Microsoft.Web.WebView2 | 1.0.4370.26 | BSD-3-Clause-style (Microsoft WebView2 SDK licence) | [NuGet](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26) · [source](https://aka.ms/webview) | No |
+| Velopack | 1.3.39-g8d2844f | MIT | [NuGet](https://www.nuget.org/packages/Velopack/1.3.39-g8d2844f) · [source](https://github.com/velopack/velopack) | No |
+| Leaflet (vendored in `ImageProjector.Wpf/Map`) | 1.9.4 | BSD-2-Clause | [Leaflet/Leaflet](https://github.com/Leaflet/Leaflet) | No |
+
+<details>
+<summary>Indirect (transitive) dependencies — 1 package</summary>
+
+| Library | Version | Licence | Source | Modified |
+|---|---|---|---|---|
+| XmpCore | 6.1.10.1 | BSD-3-Clause (Adobe XMP Toolkit) | [NuGet](https://www.nuget.org/packages/XmpCore/6.1.10.1) | No |
+
+</details>
+
+## Build, test and tooling (not distributed)
+
+| Library | Version | Licence | Source | Modified |
+|---|---|---|---|---|
+| .NET Desktop Runtime (prerequisite, installed separately; not bundled) | 10.0 | MIT | [dotnet/runtime](https://github.com/dotnet/runtime) | No |
+| coverlet.collector | 10.1.1 | MIT | [NuGet](https://www.nuget.org/packages/coverlet.collector) · [source](https://github.com/coverlet-coverage/coverlet) | No |
+| Microsoft.NET.Test.Sdk | 17.14.2 | MIT | [NuGet](https://www.nuget.org/packages/Microsoft.NET.Test.Sdk) · [source](https://github.com/microsoft/vstest) | No |
+| xunit | 2.9.3 | Apache-2.0 | [NuGet](https://www.nuget.org/packages/xunit/2.9.3) · [source](https://github.com/xunit/xunit) | No |
+| xunit.runner.visualstudio | 3.1.5 | Apache-2.0 | [NuGet](https://www.nuget.org/packages/xunit.runner.visualstudio) · [source](https://github.com/xunit/visualstudio.xunit) | No |
+
+## Fonts, data and online services
+
+These are used at run time but are not bundled in this repository. Their own terms apply.
+
+| Service | Used for | Terms | Source |
+|---|---|---|---|
+| OpenStreetMap tiles | Map tiles, loaded at run time when a map is open | Map data © OpenStreetMap contributors, ODbL 1.0; tiles subject to the OSMF Tile Usage Policy | [www.openstreetmap.org](https://www.openstreetmap.org/copyright) |
+| Segoe Fluent Icons, Segoe UI | Interface icons and text, from Windows | Part of Windows; not redistributed | [Microsoft](https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font) |
+
+## Icons, images, audio and video
+
+| Asset(s) | Origin | Licence |
+|---|---|---|
+| `ImageProjector.Wpf/app.ico`, `ImageProjector.Wpf/Assets/projector.png`, `images/icon.png` | Drawn in code by `tools/IconMaker` in this repository | MIT (as part of this project) |
+| The built-in slide change sound | Synthesized at run time by `ProjectorSound.cs` in this repository | MIT (as part of this project) |
+| `ImageProjector.Wpf/Map/images/marker-icon-2x.png`, `marker-icon.png`, `marker-shadow.png` | Leaflet 1.9.4 marker images | BSD-2-Clause (Leaflet) |
+| `ImageProjector.Wpf/Assets/bmc-button.png` | Buy Me a Coffee's official yellow button from their brand assets, resized by the author; links to the author's own Buy Me a Coffee page | Buy Me a Coffee brand asset, used as they provide it for creators' links; not covered by this project's MIT License |
+
+## Trademarks
+
+Microsoft, Windows, .NET and other Microsoft product names are trademarks of the Microsoft group of companies. Buy Me a Coffee and its cup logo are trademarks of Buy Me a Coffee. OpenStreetMap is a trademark of the OpenStreetMap Foundation. All other product names, logos and brands mentioned in this repository are the property of their respective owners. They are used only to identify the services and tools this project works with, and their use does not imply endorsement.

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Media.Imaging;
+using ImageProjector.Core;
 
 namespace ImageProjector.Wpf;
 
@@ -47,6 +48,22 @@ public sealed class Slide : INotifyPropertyChanged
     private BitmapSource? _thumbnail;
     public BitmapSource? Thumbnail { get => _thumbnail; set { _thumbnail = value; OnChanged(); } }
     public bool ThumbnailRequested { get; set; }
+
+    private MapLocation? _location;
+    /// <summary>Where the photo was taken, from its EXIF GPS data. Read in the background after the slide is added.</summary>
+    public MapLocation? Location
+    {
+        get => _location;
+        set
+        {
+            _location = value;
+            OnChanged();
+            OnChanged(nameof(HasLocation));
+            OnChanged(nameof(LocationText));
+        }
+    }
+    public bool HasLocation => _location is not null;
+    public string LocationText => _location?.ToString() ?? "";
 
     private bool _isProjecting;
     /// <summary>On the screen right now.</summary>

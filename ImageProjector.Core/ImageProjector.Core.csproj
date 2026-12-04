@@ -1,11 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- UI-free logic: the slide tray, its .iptl file format, and finding image files. -->
+  <!-- UI-free logic: the slide tray, its .iptl file format, finding image files and reading where they were taken. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>ImageProjector.Core</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Reads where a photo was taken from its EXIF. -->
+    <PackageReference Include="MetadataExtractor" Version="2.9.3" />
+  </ItemGroup>
 
 </Project>

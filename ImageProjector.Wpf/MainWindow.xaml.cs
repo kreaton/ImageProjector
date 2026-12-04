@@ -12,13 +12,20 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ImageProjector.Core;
 using Microsoft.Win32;
+using Velopack;
+using Velopack.Sources;
 
 namespace ImageProjector.Wpf;
 
 /// <summary>The tray manager: build the tray, then run the show from here.</summary>
 public partial class MainWindow : Window
 {
+    internal const string RepoUrl = "https://github.com/kreaton/ImageProjector";
+    private const string BuyMeACoffeeUrl = "https://www.buymeacoffee.com/phejndorf";
     private const string SlideDragFormat = "ImageProjector.SlideIndexes";
+
+    private readonly UpdateManager _updateManager = new(new GithubSource(RepoUrl, accessToken: null, prerelease: false));
+    private MapWindow? _mapWindow;
 
     private readonly ObservableCollection<Slide> _slides = [];
     private readonly AppSettings _settings = AppSettings.Load();
@@ -88,6 +95,7 @@ public partial class MainWindow : Window
             return;
         }
         StopShow();
+        _mapWindow?.CloseForGood();
         _settings.Save();
     }
 
@@ -112,6 +120,15 @@ public partial class MainWindow : Window
 
     private void OnSlidePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(Slide.Location) && sender is Slide located)
+        {
+            // Read in the background, so it can arrive after the slide was selected or projected.
+            if (located == SelectedSlide && _mapWindow?.IsVisible == true)
+                _mapWindow.ShowSlide(located);
+            if (located == _current && _projection?.IsMapOpen == true)
+                _projection.ShowMap(located.Location, located.Name);
+            return;
+        }
         if (e.PropertyName == nameof(Slide.Note))
         {
             MarkDirty();
@@ -183,7 +200,10 @@ public partial class MainWindow : Window
         try
         {
             if (_slides.Contains(slide))
+            {
                 slide.Thumbnail = await ImageLoader.LoadAsync(slide.Path, 180, 180);
+                slide.Location = await Task.Run(() => MapLocation.Read(slide.Path));
+            }
         }
         finally
         {
@@ -313,7 +333,43 @@ public partial class MainWindow : Window
 
     // ───────────────────────── Selection and preview ─────────────────────────
 
-    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => ShowPreview(SelectedSlide);
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ShowPreview(SelectedSlide);
+        if (_mapWindow?.IsVisible == true)
+            _mapWindow.ShowSlide(SelectedSlide);
+    }
+
+    // ───────────────────────── Map ─────────────────────────
+
+    private void OnShowMap(object sender, RoutedEventArgs e) => ToggleMap();
+
+    /// <summary>During the show: the map over the slide on the screen. Otherwise: a map window for the selected slide.</summary>
+    private void ToggleMap()
+    {
+        if (_projection is not null)
+        {
+            if (_projection.IsMapOpen)
+                _projection.HideMap();
+            else if (_current is not null)
+                _projection.ShowMap(_current.Location, _current.Name);
+            return;
+        }
+
+        if (_mapWindow?.IsVisible == true)
+        {
+            _mapWindow.Hide();
+            return;
+        }
+        if (SelectedSlide is null)
+        {
+            SetStatus("Select a slide to see where it was taken.");
+            return;
+        }
+        _mapWindow ??= new MapWindow { Owner = this };
+        _mapWindow.ShowSlide(SelectedSlide);
+        _mapWindow.Show();
+    }
 
     private async void ShowPreview(Slide? slide)
     {
@@ -723,6 +779,29 @@ public partial class MainWindow : Window
         var mods = Keyboard.Modifiers;
         bool typing = Keyboard.FocusedElement is TextBox;
 
+        // No shortcuts underneath a card: Esc closes it, and F1 toggles the keyboard overview.
+        if (AboutOverlay.IsVisible || KeysOverlay.IsVisible)
+        {
+            if (key == Key.Escape || key == Key.F1 && KeysOverlay.IsVisible)
+            {
+                CloseOverlays();
+                e.Handled = true;
+            }
+            else if (key == Key.F1)
+            {
+                CloseOverlays();
+                OnShowKeys(this, e);
+                e.Handled = true;
+            }
+            return;
+        }
+        if (key == Key.F1 && mods == ModifierKeys.None)
+        {
+            OnShowKeys(this, e);
+            e.Handled = true;
+            return;
+        }
+
         if (key == Key.F5)
         {
             if (mods == ModifierKeys.Shift) StartShowFromSelected(); else StartShow(0);
@@ -766,6 +845,7 @@ public partial class MainWindow : Window
             case (ModifierKeys.None, Key.Delete): RemoveSelected(); break;
             case (ModifierKeys.None, Key.F2): OnEditNote(sender, e); break;
             case (ModifierKeys.None, Key.Enter): OnOpenExternal(sender, e); break;
+            case (ModifierKeys.None, Key.M): ToggleMap(); break;
             case (ModifierKeys.None, Key.Escape) when _projection is not null: StopShow(); break;
             default: e.Handled = false; break;
         }
@@ -789,6 +869,8 @@ public partial class MainWindow : Window
                 StopShow(); return true;
             case Key.P:
                 ToggleAuto(); return true;
+            case Key.M:
+                ToggleMap(); return true;
             case Key.N:
                 NotesBox.IsChecked = !(NotesBox.IsChecked == true);
                 OnSettingChanged(NotesBox, new RoutedEventArgs());
@@ -871,7 +953,7 @@ public partial class MainWindow : Window
     {
         bool showing = _projection is not null;
         ProjectLabel.Text = showing ? "Stop" : "Project";
-        ProjectIcon.Text = showing ? "" : "";
+        ProjectIcon.Text = showing ? "\uE71A" : "\uE768";
         ProjectButton.ToolTip = showing ? "Stop the show (Esc)" : "Project from the first slide (F5)";
         UpdateShowStatus();
     }
@@ -949,6 +1031,8 @@ public partial class MainWindow : Window
                 _projection.SetNote(null, false);
                 await _projection.ShowSlideAsync(image, slide.Name, _settings.Transition, _settings.TransitionMs);
                 _projection?.SetNote(slide.Note, _settings.ShowNotesOnScreen);
+                if (_projection?.IsMapOpen == true)
+                    _projection.ShowMap(slide.Location, slide.Name);
 
                 if (_queuedIndex is int queued)
                 {
@@ -1176,37 +1260,158 @@ public partial class MainWindow : Window
         _sound.Play(_settings.Sound, _settings.SoundFile, _settings.Volume);
     }
 
-    // ───────────────────────── Help ─────────────────────────
+    // ───────────────────────── Help: keys and About ─────────────────────────
 
-    private void OnShowKeys(object sender, RoutedEventArgs e) => MessageBox.Show(this,
-        """
-        Building the tray
-          Ctrl+I / Ctrl+Shift+I   Add images / add a folder
-          Drag                    Drop pictures or folders anywhere; drag slides to reorder
-          Ctrl+↑ / Ctrl+↓         Move the selected slides up / down
-          Ctrl+Home / Ctrl+End    Move them to the start / end
-          Del                     Remove from the tray (the files stay)
-          F2                      Edit the note
-          Enter, Ctrl+E           Open in the default program
-          Ctrl+S / Ctrl+O         Save / open a tray (.iptl)
+    private static readonly (string Section, (string Keys, string Action)[] Rows)[] KeyOverview =
+    [
+        ("Building the tray",
+        [
+            ("Ctrl+I  ·  Ctrl+Shift+I", "Add images  ·  add a folder"),
+            ("Drag and drop", "Pictures or folders onto the window; slides within the tray to reorder"),
+            ("Ctrl+↑  ·  Ctrl+↓", "Move the selected slides up  ·  down"),
+            ("Ctrl+Home  ·  Ctrl+End", "Move them to the start  ·  end"),
+            ("Del", "Remove from the tray (the files stay)"),
+            ("Ctrl+A", "Select all"),
+            ("F2", "Edit the note"),
+            ("Enter  ·  Ctrl+E", "Open in the default program"),
+            ("M", "Map of where the selected photo was taken"),
+            ("Ctrl+N  ·  Ctrl+O", "New tray  ·  open a tray"),
+            ("Ctrl+S  ·  Ctrl+Shift+S", "Save the tray  ·  save as"),
+        ]),
+        ("During the show (in either window)",
+        [
+            ("F5  ·  Shift+F5", "Start from the first  ·  the selected slide"),
+            ("→ ↓ Space Page Down, click", "Next slide"),
+            ("← ↑ Backspace Page Up, right-click", "Previous slide"),
+            ("Home  ·  End", "First  ·  last slide"),
+            ("M", "Map over the slide, on and off"),
+            ("P", "Automatic advance on; pause; go on"),
+            ("N", "Notes on the screen, on and off"),
+            ("B", "Blank the screen"),
+            ("Esc", "Stop the show"),
+            ("Double-click a slide", "Jump to it"),
+        ]),
+        ("Anywhere",
+        [
+            ("F1", "This overview"),
+        ]),
+    ];
 
-        During the show (in either window)
-          F5 / Shift+F5           Start from the first / selected slide
-          → ↓ Space PgDn, click   Next slide
-          ← ↑ Backspace PgUp      Previous slide
-          Home / End              First / last slide
-          P                       Auto advance on, pause, go on
-          N                       Notes on the screen on / off
-          B                       Blank the screen
-          Esc                     Stop
-          Double-click a slide    Jump to it
-        """, "Image Projector – Keys", MessageBoxButton.OK, MessageBoxImage.None);
+    private void OnShowKeys(object sender, RoutedEventArgs e)
+    {
+        if (KeysGrid.Children.Count == 0)
+            BuildKeysGrid();
+        MainLayer.IsEnabled = false;
+        KeysOverlay.Visibility = Visibility.Visible;
+        Dispatcher.BeginInvoke(() => KeysCloseButton.Focus(), DispatcherPriority.Input);
+    }
+
+    private void BuildKeysGrid()
+    {
+        KeysGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        KeysGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 380 });
+        var accent = (Brush)FindResource("AccentLightBrush");
+        var secondary = (Brush)FindResource("TextSecondary");
+        int row = 0;
+        foreach (var (section, rows) in KeyOverview)
+        {
+            KeysGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var header = new TextBlock
+            {
+                Text = section.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = accent,
+                Margin = new Thickness(0, row == 0 ? 0 : 14, 0, 6),
+            };
+            Grid.SetRow(header, row++);
+            Grid.SetColumnSpan(header, 2);
+            KeysGrid.Children.Add(header);
+
+            foreach (var (keys, action) in rows)
+            {
+                KeysGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var keyText = new TextBlock { Text = keys, FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 3, 24, 3) };
+                var actionText = new TextBlock { Text = action, FontSize = 13, Foreground = secondary, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 3) };
+                Grid.SetRow(keyText, row);
+                Grid.SetRow(actionText, row++);
+                Grid.SetColumn(actionText, 1);
+                KeysGrid.Children.Add(keyText);
+                KeysGrid.Children.Add(actionText);
+            }
+        }
+    }
 
     private void OnAbout(object sender, RoutedEventArgs e)
     {
-        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
-        MessageBox.Show(this,
-            $"Image Projector {version}\n\nA slide show the old-fashioned way: fill a tray, dim the lights, and click through.\n\n© 2026 Per Hejndorf · MIT License",
-            "About Image Projector", MessageBoxButton.OK, MessageBoxImage.None);
+        // Set by hand, as a plain Image would take the first, 16 px frame and blur it.
+        AboutIcon.Source ??= BitmapDecoder
+            .Create(new Uri("pack://application:,,,/ImageProjector;component/app.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad)
+            .Frames.MaxBy(f => f.PixelWidth);
+        AboutVersion.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
+        MainLayer.IsEnabled = false;
+        AboutOverlay.Visibility = Visibility.Visible;
+        Dispatcher.BeginInvoke(() => AboutCloseButton.Focus(), DispatcherPriority.Input);
+    }
+
+    private void CloseOverlays()
+    {
+        AboutOverlay.Visibility = Visibility.Collapsed;
+        KeysOverlay.Visibility = Visibility.Collapsed;
+        MainLayer.IsEnabled = true;
+        if (SelectedSlide is { } slide) FocusItem(slide); else TrayList.Focus();
+    }
+
+    private void OnCloseOverlay(object sender, RoutedEventArgs e) => CloseOverlays();
+    private void OnOverlayClick(object sender, MouseButtonEventArgs e) => CloseOverlays();
+
+    // A click on the card itself must not reach the overlay behind it.
+    private void OnCardClick(object sender, MouseButtonEventArgs e) => e.Handled = true;
+
+    private async void OnCheckForUpdates(object sender, RoutedEventArgs e)
+    {
+        if (!_updateManager.IsInstalled)
+        {
+            MessageBox.Show(this, "Updates are only available in the installed app.", "Check for updates", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        AboutUpdateButton.IsEnabled = false;
+        try
+        {
+            var newVersion = await _updateManager.CheckForUpdatesAsync();
+            if (newVersion is null)
+            {
+                MessageBox.Show(this, "You have the latest version.", "Check for updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var confirm = MessageBox.Show(this,
+                $"Version {newVersion.TargetFullRelease.Version} is available. Download and install it now?",
+                "Check for updates", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes)
+                return;
+            if (!ConfirmDiscard())
+                return;
+
+            await _updateManager.DownloadUpdatesAsync(newVersion);
+
+            // The restart ends the process without raising Closing, which is where settings are saved.
+            _settings.Save();
+            _updateManager.ApplyUpdatesAndRestart(newVersion);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Update failed: {ex.Message}", "Check for updates", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            AboutUpdateButton.IsEnabled = true;
+        }
+    }
+
+    private void OnBuyMeACoffee(object sender, RoutedEventArgs e) => MapView.OpenInBrowser(BuyMeACoffeeUrl);
+
+    private void OnCreditLink(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        MapView.OpenInBrowser(e.Uri.AbsoluteUri);
+        e.Handled = true;
     }
 }

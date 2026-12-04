@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using ImageProjector.Core;
 
 namespace ImageProjector.Wpf;
 
@@ -58,6 +59,24 @@ public partial class ProjectionWindow : Window
         NoteText.Text = note ?? "";
         NoteBorder.Visibility = visible && !string.IsNullOrWhiteSpace(note) ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private MapView? _map;
+    public bool IsMapOpen => MapLayer.Visibility == Visibility.Visible;
+
+    /// <summary>Opens the map over the slide, or moves it to this slide's location if it's open.</summary>
+    public void ShowMap(MapLocation? location, string name)
+    {
+        if (_map is null)
+        {
+            _map = new MapView();
+            MapHost.Child = _map;
+        }
+        MapCaption.Text = location is null ? name : $"{name}  ·  {location}   (M closes the map)";
+        _map.ShowLocation(location);
+        MapLayer.Visibility = Visibility.Visible;
+    }
+
+    public void HideMap() => MapLayer.Visibility = Visibility.Collapsed;
 
     public bool ToggleBlackout()
     {
