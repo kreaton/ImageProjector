@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using ImageProjector.Core;
 
 namespace ImageProjector.Wpf;
 
@@ -45,7 +46,10 @@ internal sealed class AppSettings
     public bool ShowDateOnScreen { get; set; }
     /// <summary>How long the show has been running, in the screen's top right corner.</summary>
     public bool ShowRunTime { get; set; }
-    public bool LampVignette { get; set; } = true;
+    /// <summary>The slide as a projector throws it: rounded, soft-edged, the lens darker toward the edges.</summary>
+    public bool RetroMode { get; set; } = true;
+    /// <summary>White light around the slide instead of black.</summary>
+    public bool WhiteBackground { get; set; }
     public bool IncludeSubfolders { get; set; } = true;
 
     public string? LastImageFolder { get; set; }
@@ -80,6 +84,42 @@ internal sealed class AppSettings
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
         }
+    }
+
+    /// <summary>The show settings, to be saved with a tray.</summary>
+    public ShowSettings ToShow() => new()
+    {
+        Transition = Transition.ToString(),
+        TransitionMs = TransitionMs,
+        AutoAdvance = AutoAdvance,
+        IntervalSeconds = IntervalSeconds,
+        Loop = Loop,
+        Sound = Sound.ToString(),
+        SoundFile = string.IsNullOrWhiteSpace(SoundFile) ? null : SoundFile,
+        Volume = Math.Round(Volume, 2),
+        ShowNotes = ShowNotesOnScreen,
+        ShowDate = ShowDateOnScreen,
+        ShowRunTime = ShowRunTime,
+        RetroMode = RetroMode,
+        WhiteBackground = WhiteBackground,
+    };
+
+    /// <summary>Takes over the show settings a tray was saved with. What it leaves out stays as it is.</summary>
+    public void Apply(ShowSettings show)
+    {
+        if (Enum.TryParse<TransitionKind>(show.Transition, out var transition)) Transition = transition;
+        if (show.TransitionMs is int ms) TransitionMs = Math.Clamp(ms, 100, 4000);
+        if (show.AutoAdvance is bool auto) AutoAdvance = auto;
+        if (show.IntervalSeconds is int interval) IntervalSeconds = Math.Clamp(interval, 1, 3600);
+        if (show.Loop is bool loop) Loop = loop;
+        if (Enum.TryParse<SoundKind>(show.Sound, out var sound)) Sound = sound;
+        if (!string.IsNullOrWhiteSpace(show.SoundFile)) SoundFile = show.SoundFile;
+        if (show.Volume is double volume) Volume = Math.Clamp(volume, 0, 1);
+        if (show.ShowNotes is bool notes) ShowNotesOnScreen = notes;
+        if (show.ShowDate is bool date) ShowDateOnScreen = date;
+        if (show.ShowRunTime is bool runTime) ShowRunTime = runTime;
+        if (show.RetroMode is bool retro) RetroMode = retro;
+        if (show.WhiteBackground is bool white) WhiteBackground = white;
     }
 
     public void AddRecent(string trayPath)

@@ -1,31 +1,34 @@
 using System.IO;
+using System.Media;
 using System.Windows.Media;
+using ImageProjector.Core;
 
 namespace ImageProjector.Wpf;
 
-/// <summary>Plays the slide-change sound: the user's own file, or a synthesized slide-changer clack.</summary>
+/// <summary>
+/// Plays the slide-change sound: the user's own file, or a synthesized slide-changer clack.
+/// A WAV is read into memory once, without any silence it starts with, and played from there,
+/// so it sounds the moment the slide changes. Other kinds of file go through the media player,
+/// opened ahead, which takes a little longer to get going.
+/// </summary>
 internal sealed class ProjectorSound
 {
     private readonly MediaPlayer _player = new();
     private string? _openPath;
 
+    private SoundPlayer? _wav;
+    private (string Path, DateTime Written, double Volume)? _wavKey;
+
     private static readonly string BuiltInPath = Path.Combine(AppSettings.Folder, "projector-clack.wav");
 
     public void Play(SoundKind kind, string? customFile, double volume)
     {
-        string? path = kind switch
-        {
-            SoundKind.BuiltIn => EnsureBuiltIn(),
-            SoundKind.Custom when !string.IsNullOrWhiteSpace(customFile) && File.Exists(customFile) => customFile,
-            _ => null,
-        };
-        if (path is null)
+        if (PathOf(kind, customFile) is not { } path)
             return;
-
-        if (!string.Equals(path, _openPath, StringComparison.OrdinalIgnoreCase))
+        if (Prepare(path, volume) is { } wav)
         {
-            _player.Open(new Uri(path));
-            _openPath = path;
+            wav.Play(); // stops the one before, if it's still sounding
+            return;
         }
         _player.Volume = volume;
         _player.Stop();
@@ -33,7 +36,63 @@ internal sealed class ProjectorSound
         _player.Play();
     }
 
-    public void Stop() => _player.Stop();
+    /// <summary>Gets the sound ready ahead of the first slide change, such as when a show starts.</summary>
+    public void Preload(SoundKind kind, string? customFile, double volume)
+    {
+        if (PathOf(kind, customFile) is { } path)
+            Prepare(path, volume);
+    }
+
+    public void Stop()
+    {
+        _wav?.Stop();
+        _player.Stop();
+    }
+
+    private static string? PathOf(SoundKind kind, string? customFile) => kind switch
+    {
+        SoundKind.BuiltIn => EnsureBuiltIn(),
+        SoundKind.Custom when !string.IsNullOrWhiteSpace(customFile) && File.Exists(customFile) => customFile,
+        _ => null,
+    };
+
+    /// <summary>The WAV ready in memory, or null when the file is played by the media player instead.</summary>
+    private SoundPlayer? Prepare(string path, double volume)
+    {
+        DateTime written;
+        try { written = File.GetLastWriteTimeUtc(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+
+        var key = (path, written, Math.Round(volume, 2));
+        if (_wavKey == key)
+            return _wav;
+
+        _wav?.Dispose();
+        _wav = null;
+        _wavKey = null;
+        try
+        {
+            if (WavClip.Read(File.ReadAllBytes(path)) is { } clip)
+            {
+                var player = new SoundPlayer(new MemoryStream(clip.TrimLeadingSilence().ToWav(volume)));
+                player.Load();
+                _wav = player;
+                _wavKey = key;
+                return _wav;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or OutOfMemoryException)
+        {
+        }
+
+        // Not a WAV this can read, such as an MP3: open it now, so the first change only has to start it.
+        if (!string.Equals(path, _openPath, StringComparison.OrdinalIgnoreCase))
+        {
+            _player.Open(new Uri(path));
+            _openPath = path;
+        }
+        return null;
+    }
 
     private static string? EnsureBuiltIn()
     {

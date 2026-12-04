@@ -228,6 +228,8 @@
                 <MenuItem Header="Move to _end" InputGestureText="Ctrl+End" Click="OnMoveToEnd" />
                 <Separator />
                 <MenuItem Header="_Remove from tray" InputGestureText="Del" Click="OnRemove" />
+                <MenuItem Header="Delete picture _file…" InputGestureText="Ctrl+Del" Click="OnDeleteFiles" />
+                <MenuItem Header="Remove _missing pictures" Click="OnRemoveMissing" ToolTip="Look for slides whose picture has been deleted, moved or renamed, and take them out of the tray" />
                 <MenuItem Header="Select _all" InputGestureText="Ctrl+A" Click="OnSelectAll" />
                 <Separator />
                 <MenuItem Header="Sort by _name" Click="OnSortByName" />
@@ -325,6 +327,7 @@
                                 <MenuItem Header="Move to end" InputGestureText="Ctrl+End" Click="OnMoveToEnd" />
                                 <Separator />
                                 <MenuItem Header="Remove from tray" InputGestureText="Del" Click="OnRemove" />
+                                <MenuItem Header="Delete picture file…" InputGestureText="Ctrl+Del" Click="OnDeleteFiles" />
                             </ContextMenu>
                         </ListBox.ContextMenu>
                     </ListBox>
@@ -458,7 +461,10 @@
                             <CheckBox x:Name="NotesBox" Content="Show notes on the screen (N)" Margin="0,12,0,0" Click="OnSettingChanged" />
                             <CheckBox x:Name="DateBox" Content="Show the file date on the photo (D)" Margin="0,6,0,0" Click="OnSettingChanged" />
                             <CheckBox x:Name="RunTimeBox" Content="Show how long the show has run (T)" Margin="0,6,0,0" Click="OnSettingChanged" />
-                            <CheckBox x:Name="VignetteBox" Content="Lamp vignette at the edges" Margin="0,6,0,0" Click="OnSettingChanged" />
+                            <CheckBox x:Name="RetroBox" Content="Retro mode" Margin="0,6,0,0" Click="OnSettingChanged"
+                                      ToolTip="The slide as an old projector throws it: rounded corners, soft edges, and a lens that darkens toward the edges" />
+                            <CheckBox x:Name="WhiteBox" Content="White light around the slide" Margin="0,6,0,0" Click="OnSettingChanged"
+                                      ToolTip="Show the lamp's white light around the slide instead of black" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

@@ -39,6 +39,7 @@ Press **F5** to start the show from the first slide, or **Shift+F5** from the se
 | Ctrl+↑, Ctrl+↓ | Move the selected slides up, down |
 | Ctrl+Home, Ctrl+End | Move them to the start, end |
 | Delete | Remove from the tray (the files stay where they are) |
+| Ctrl+Delete | Delete the picture file: to the Recycle Bin, and out of the tray |
 | F2 | Edit the note |
 | Enter, Ctrl+E | Open in the default program |
 | L | Show where the photo was taken on a map |
@@ -67,7 +68,7 @@ Presentation clickers send Page Up and Page Down, so they work as they are.
 
 ## Trays
 
-**Save** writes the tray to an `.iptl` file (Image Projector Tray List). The tray only links to the pictures, it never copies or changes them, so it stays small. Notes are saved with it.
+**Save** writes the tray to an `.iptl` file (Image Projector Tray List). The tray only links to the pictures, it never copies or changes them, so it stays small. Notes are saved with it, and so are the show settings: transition, timing, sound, and what's shown on the screen. Opening the tray sets them again, so a show looks and sounds the same every time. Changing a setting marks the tray as changed. The app also remembers the last settings between runs, for new trays.
 
 Each slide's path is stored both in full and relative to the tray file. A tray saved in the same folder as its pictures, or next to it, still opens after the whole lot is moved to another drive or PC. A picture that can't be found is kept in the tray, marked in red, so you can see what's missing.
 
@@ -87,7 +88,7 @@ With only one screen, the show covers the window. Press **N** to see the notes o
 - **Fade out and in**: through black.
 - **Slide changer**: like an old projector. The slide slides out to the left, the lamp shines through the empty gate for a moment, and the next slide slides in from the left and lands with a little jolt.
 
-The slider sets how long a change takes. **Lamp vignette** darkens the edges the way a projector lens does.
+The slider sets how long a change takes. **Retro mode** makes it look thrown by an old projector: the slide gets rounded corners and softly blurred edges, and the lens darkens toward the edges of the screen. **White light around the slide** shows the lamp's light where the slide doesn't cover the screen, instead of black. The two go well together, but each works on its own.
 
 **Advance automatically** changes slides every 1 to 60 seconds; **P** pauses and goes on. **Start over after the last slide** loops the show.
 
@@ -111,7 +112,8 @@ Map tiles come from openstreetmap.org, so which part of the map you're looking a
 
 ## Good to know
 
-- **Removing a slide never touches the picture.** The tray only holds links.
+- **Removing a slide never touches the picture.** The tray only holds links. To get rid of a picture for good, **Ctrl+Del** (Edit › Delete picture file…) asks first, then moves the file to the Recycle Bin and takes it out of the tray.
+- **Edit › Remove missing pictures** looks through the tray again and takes out the slides whose picture has been deleted, moved or renamed since.
 - **Changes are saved when you say so.** A • after the tray's name means it has unsaved changes, and the app asks before closing or opening another tray.
 - **Large photos are fine.** Each slide is decoded at the size of the screen it's shown on, and the next and previous ones load ahead, so changing slides doesn't wait on the disk.
 - **The cursor hides** on the screen after two seconds without moving the mouse.

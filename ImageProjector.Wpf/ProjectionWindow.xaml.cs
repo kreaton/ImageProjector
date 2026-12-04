@@ -57,9 +57,66 @@ public partial class ProjectionWindow : Window
     private void OnDpiChanged(object sender, DpiChangedEventArgs e) =>
         Dispatcher.BeginInvoke(() => Monitors.Cover(this, _monitor), DispatcherPriority.Loaded);
 
-    public bool ShowVignette
+    // The light of the lamp, where no slide is in the way.
+    private static readonly Brush LampLight = Frozen(new SolidColorBrush(Color.FromRgb(0xFC, 0xFA, 0xF4)));
+    private bool _retro;
+
+    /// <summary>
+    /// The look of an old projector: the slide has the rounded corners and soft edges of a
+    /// framed slide thrown on the wall, and the lens darkens toward the edges.
+    /// </summary>
+    public bool RetroMode
     {
-        set => VignetteLayer.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+        set
+        {
+            _retro = value;
+            VignetteLayer.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+            UpdateSlideMask(Frame.RenderSize);
+        }
+    }
+
+    /// <summary>The lamp's white light around the slide, or black.</summary>
+    public bool WhiteBackground
+    {
+        set => Background = value ? LampLight : Brushes.Black;
+    }
+
+    private static T Frozen<T>(T freezable) where T : Freezable
+    {
+        freezable.Freeze();
+        return freezable;
+    }
+
+    /// <summary>Rounds and softens the picture's edges, in proportion to its size on the screen.</summary>
+    private void UpdateSlideMask(Size size)
+    {
+        if (!_retro || size.Width < 4 || size.Height < 4)
+        {
+            Picture.OpacityMask = null;
+            return;
+        }
+        var shortSide = Math.Min(size.Width, size.Height);
+        var soft = Math.Max(2, shortSide * 0.008);    // how far the edge fades
+        var corner = Math.Max(4, shortSide * 0.035);  // the radius of the corners
+        var shape = new System.Windows.Shapes.Rectangle
+        {
+            Fill = Brushes.Black,
+            RadiusX = corner,
+            RadiusY = corner,
+            Margin = new Thickness(soft),
+            Effect = new System.Windows.Media.Effects.BlurEffect { Radius = soft * 2, KernelType = System.Windows.Media.Effects.KernelType.Gaussian },
+        };
+        var host = new System.Windows.Controls.Grid { Width = size.Width, Height = size.Height, Background = Brushes.Transparent, Children = { shape } };
+        host.Measure(size);
+        host.Arrange(new Rect(size));
+        var mask = new VisualBrush(host)
+        {
+            Stretch = Stretch.Fill,
+            Viewbox = new Rect(size),
+            ViewboxUnits = BrushMappingMode.Absolute,
+        };
+        RenderOptions.SetCachingHint(mask, CachingHint.Cache);
+        Picture.OpacityMask = mask;
     }
 
     /// <summary>The file date in the photo's corner, on or off.</summary>
@@ -99,6 +156,7 @@ public partial class ProjectionWindow : Window
         var size = Math.Max(12, Math.Min(e.NewSize.Width, e.NewSize.Height) * 0.034);
         DateStamp.FontSize = size;
         DateStamp.Margin = new Thickness(0, 0, size * 1.1, size * 0.8);
+        UpdateSlideMask(e.NewSize);
     }
 
     public void SetNote(string? note, bool visible)

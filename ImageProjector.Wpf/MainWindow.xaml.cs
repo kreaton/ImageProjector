@@ -286,6 +286,73 @@ public partial class MainWindow : Window
             Select([_slides[Math.Min(indexes[0], _slides.Count - 1)]]);
     }
 
+    private void OnDeleteFiles(object sender, RoutedEventArgs e) => DeleteSelectedFiles();
+
+    /// <summary>Moves the selected slides' pictures to the Recycle Bin and takes them out of the tray.</summary>
+    private void DeleteSelectedFiles()
+    {
+        var chosen = SelectedIndexes().Select(i => _slides[i]).ToList();
+        if (chosen.Count == 0) return;
+        var paths = chosen.Where(s => File.Exists(s.Path)).Select(s => s.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (paths.Count == 0)
+        {
+            RemoveSelected();
+            return;
+        }
+
+        var what = paths.Count == 1 ? $"\"{Path.GetFileName(paths[0])}\"" : $"these {paths.Count} pictures";
+        var answer = MessageBox.Show(this,
+            $"Move {what} to the Recycle Bin and remove {(paths.Count == 1 ? "it" : "them")} from the tray?\n\nThe {(paths.Count == 1 ? "file is" : "files are")} deleted from the disk, not just from the tray. You can restore {(paths.Count == 1 ? "it" : "them")} from the Recycle Bin.",
+            "Delete picture files", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel);
+        if (answer != MessageBoxResult.OK) return;
+
+        var owner = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        var deleted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? firstError = null;
+        foreach (var path in paths)
+        {
+            _screenCache.RemoveAll(c => string.Equals(c.Path, path, StringComparison.OrdinalIgnoreCase));
+            if (RecycleBin.TrySend(path, owner, out var error))
+                deleted.Add(path);
+            else
+                firstError ??= $"Couldn't delete {Path.GetFileName(path)}: {error}.";
+        }
+
+        // Every slide of a deleted picture goes, including copies elsewhere in the tray,
+        // and the chosen slides whose files were missing already.
+        var firstIndex = SelectedIndexes().FirstOrDefault();
+        var gone = _slides.Where(s => deleted.Contains(s.Path) || (chosen.Contains(s) && !File.Exists(s.Path))).ToList();
+        foreach (var slide in gone)
+            _slides.Remove(slide);
+        if (gone.Count > 0) MarkDirty();
+        if (_slides.Count > 0)
+            Select([_slides[Math.Min(firstIndex, _slides.Count - 1)]]);
+
+        var done = deleted.Count == 1 ? "Moved 1 picture to the Recycle Bin." : $"Moved {deleted.Count} pictures to the Recycle Bin.";
+        SetStatus(firstError is null ? done : deleted.Count > 0 ? $"{done} {firstError}" : firstError);
+    }
+
+    private void OnRemoveMissing(object sender, RoutedEventArgs e)
+    {
+        // Looks again, as files can be deleted, moved or renamed while the tray is open.
+        foreach (var slide in _slides)
+            slide.Refresh();
+        var missing = _slides.Where(s => !s.Exists).ToList();
+        if (missing.Count == 0)
+        {
+            SetStatus(_slides.Count == 0 ? "The tray is empty." : "Every slide's picture is there. Nothing to remove.");
+            return;
+        }
+        foreach (var slide in missing)
+            _slides.Remove(slide);
+        MarkDirty();
+        SetStatus(missing.Count == 1
+            ? $"Removed 1 slide whose picture is gone: {missing[0].Name}."
+            : $"Removed {missing.Count} slides whose pictures are gone.");
+        if (_slides.Count > 0 && SelectedSlide is null)
+            Select([_slides[0]]);
+    }
+
     private void OnSelectAll(object sender, RoutedEventArgs e) => TrayList.SelectAll();
 
     private void OnSortByName(object sender, RoutedEventArgs e) =>
@@ -462,10 +529,10 @@ public partial class MainWindow : Window
     private void OpenTray(string path, bool confirmed = false)
     {
         if (!confirmed && !ConfirmDiscard()) return;
-        List<SlideEntry> entries;
+        TrayFile tray;
         try
         {
-            entries = TrayFile.Load(path);
+            tray = TrayFile.Read(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -477,8 +544,14 @@ public partial class MainWindow : Window
 
         StopShow();
         _slides.Clear();
-        foreach (var entry in entries)
+        foreach (var entry in tray.Slides)
             _slides.Add(new Slide(entry.Path, entry.Note));
+        // The tray brings the settings it was shown with.
+        if (tray.Show is { } show)
+        {
+            _settings.Apply(show);
+            LoadSettingsIntoControls();
+        }
         _trayPath = Path.GetFullPath(path);
         _dirty = false;
         _settings.LastTrayFolder = Path.GetDirectoryName(_trayPath);
@@ -517,7 +590,7 @@ public partial class MainWindow : Window
 
         try
         {
-            TrayFile.Save(path, _slides.Select(s => new SlideEntry { Path = s.Path, Note = s.Note }));
+            TrayFile.Save(path, _slides.Select(s => new SlideEntry { Path = s.Path, Note = s.Note }), _settings.ToShow());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -847,6 +920,7 @@ public partial class MainWindow : Window
             case (ModifierKeys.Control, Key.Home): OnMoveToStart(sender, e); break;
             case (ModifierKeys.Control, Key.End): OnMoveToEnd(sender, e); break;
             case (ModifierKeys.None, Key.Delete): RemoveSelected(); break;
+            case (ModifierKeys.Control, Key.Delete): DeleteSelectedFiles(); break;
             case (ModifierKeys.None, Key.F2): OnEditNote(sender, e); break;
             case (ModifierKeys.None, Key.Enter): OnOpenExternal(sender, e); break;
             case (ModifierKeys.None, Key.L): ToggleMap(); break;
@@ -934,13 +1008,15 @@ public partial class MainWindow : Window
         _projection = new ProjectionWindow(monitor, otherScreen)
         {
             KeyHandler = HandleShowKey,
-            ShowVignette = _settings.LampVignette,
+            RetroMode = _settings.RetroMode,
+            WhiteBackground = _settings.WhiteBackground,
             ShowDate = _settings.ShowDateOnScreen,
             ShowRunTime = _settings.ShowRunTime,
         };
         _projection.StepRequested += step => Step(step);
         _projection.Closed += OnProjectionClosed;
         _autoPaused = false;
+        _sound.Preload(_settings.Sound, _settings.SoundFile, _settings.Volume);
         _projection.Show();
         if (otherScreen)
             Activate(); // the tray manager keeps the keyboard; the keys work from either window
@@ -1188,7 +1264,8 @@ public partial class MainWindow : Window
         NotesBox.IsChecked = _settings.ShowNotesOnScreen;
         DateBox.IsChecked = _settings.ShowDateOnScreen;
         RunTimeBox.IsChecked = _settings.ShowRunTime;
-        VignetteBox.IsChecked = _settings.LampVignette;
+        RetroBox.IsChecked = _settings.RetroMode;
+        WhiteBox.IsChecked = _settings.WhiteBackground;
         SoundFileBox.Text = _settings.SoundFile ?? "";
         SubfoldersMenu.IsChecked = _settings.IncludeSubfolders;
         _loadingSettings = false;
@@ -1225,12 +1302,14 @@ public partial class MainWindow : Window
         _settings.ShowNotesOnScreen = NotesBox.IsChecked == true;
         _settings.ShowDateOnScreen = DateBox.IsChecked == true;
         _settings.ShowRunTime = RunTimeBox.IsChecked == true;
-        _settings.LampVignette = VignetteBox.IsChecked == true;
+        _settings.RetroMode = RetroBox.IsChecked == true;
+        _settings.WhiteBackground = WhiteBox.IsChecked == true;
         UpdateSettingTexts();
 
         if (_projection is not null)
         {
-            _projection.ShowVignette = _settings.LampVignette;
+            _projection.RetroMode = _settings.RetroMode;
+            _projection.WhiteBackground = _settings.WhiteBackground;
             _projection.ShowDate = _settings.ShowDateOnScreen;
             _projection.ShowRunTime = _settings.ShowRunTime;
             _projection.SetNote(_current?.Note, _settings.ShowNotesOnScreen);
@@ -1241,6 +1320,10 @@ public partial class MainWindow : Window
             }
             UpdateShowStatus();
         }
+
+        // The show settings are saved with the tray too, so changing them changes the tray.
+        if (_slides.Count > 0 || _trayPath is not null)
+            MarkDirty();
 
         // Sliders fire for every step: save when the user lets go rather than on each tick.
         if (sender is not Slider)
@@ -1264,6 +1347,8 @@ public partial class MainWindow : Window
         _loadingSettings = false;
         UpdateSettingTexts();
         _settings.Save();
+        if (_slides.Count > 0 || _trayPath is not null)
+            MarkDirty();
         _sound.Play(_settings.Sound, _settings.SoundFile, _settings.Volume);
     }
 
@@ -1293,6 +1378,7 @@ public partial class MainWindow : Window
             ("Ctrl+↑  ·  Ctrl+↓", "Move the selected slides up  ·  down"),
             ("Ctrl+Home  ·  Ctrl+End", "Move them to the start  ·  end"),
             ("Del", "Remove from the tray (the files stay)"),
+            ("Ctrl+Del", "Delete the picture files: to the Recycle Bin, and out of the tray"),
             ("Ctrl+A", "Select all"),
             ("F2", "Edit the note"),
             ("Enter  ·  Ctrl+E", "Open in the default program"),
