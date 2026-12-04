@@ -95,7 +95,11 @@ public partial class MainWindow : Window
             return;
         }
         StopShow();
-        _mapWindow?.CloseForGood();
+        if (_mapWindow is not null)
+        {
+            _settings.LastMapFolder = _mapWindow.SaveFolder;
+            _mapWindow.CloseForGood();
+        }
         _settings.Save();
     }
 
@@ -358,7 +362,7 @@ public partial class MainWindow : Window
 
         if (_mapWindow?.IsVisible == true)
         {
-            _mapWindow.Hide();
+            _mapWindow.HideMap();
             return;
         }
         if (SelectedSlide is null)
@@ -366,7 +370,7 @@ public partial class MainWindow : Window
             SetStatus("Select a slide to see where it was taken.");
             return;
         }
-        _mapWindow ??= new MapWindow { Owner = this };
+        _mapWindow ??= new MapWindow { Owner = this, SaveFolder = _settings.LastMapFolder };
         _mapWindow.ShowSlide(SelectedSlide);
         _mapWindow.Show();
     }
@@ -845,7 +849,7 @@ public partial class MainWindow : Window
             case (ModifierKeys.None, Key.Delete): RemoveSelected(); break;
             case (ModifierKeys.None, Key.F2): OnEditNote(sender, e); break;
             case (ModifierKeys.None, Key.Enter): OnOpenExternal(sender, e); break;
-            case (ModifierKeys.None, Key.M): ToggleMap(); break;
+            case (ModifierKeys.None, Key.L): ToggleMap(); break;
             case (ModifierKeys.None, Key.Escape) when _projection is not null: StopShow(); break;
             default: e.Handled = false; break;
         }
@@ -869,7 +873,7 @@ public partial class MainWindow : Window
                 StopShow(); return true;
             case Key.P:
                 ToggleAuto(); return true;
-            case Key.M:
+            case Key.L:
                 ToggleMap(); return true;
             case Key.N:
                 NotesBox.IsChecked = !(NotesBox.IsChecked == true);
@@ -1274,7 +1278,7 @@ public partial class MainWindow : Window
             ("Ctrl+A", "Select all"),
             ("F2", "Edit the note"),
             ("Enter  ·  Ctrl+E", "Open in the default program"),
-            ("M", "Map of where the selected photo was taken"),
+            ("L", "Location: map of where the selected photo was taken"),
             ("Ctrl+N  ·  Ctrl+O", "New tray  ·  open a tray"),
             ("Ctrl+S  ·  Ctrl+Shift+S", "Save the tray  ·  save as"),
         ]),
@@ -1284,7 +1288,7 @@ public partial class MainWindow : Window
             ("→ ↓ Space Page Down, click", "Next slide"),
             ("← ↑ Backspace Page Up, right-click", "Previous slide"),
             ("Home  ·  End", "First  ·  last slide"),
-            ("M", "Map over the slide, on and off"),
+            ("L", "Location map over the slide, on and off"),
             ("P", "Automatic advance on; pause; go on"),
             ("N", "Notes on the screen, on and off"),
             ("B", "Blank the screen"),

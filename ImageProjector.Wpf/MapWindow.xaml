@@ -4,12 +4,37 @@
         xmlns:local="clr-namespace:ImageProjector.Wpf"
         Title="Map"
         Icon="app.ico"
-        Width="760" Height="600" MinWidth="320" MinHeight="240"
+        Width="760" Height="640" MinWidth="360" MinHeight="280"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         ThemeMode="Dark"
         Background="#FF16130F"
+        Foreground="#F5F1EA"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         PreviewKeyDown="OnPreviewKeyDown">
-    <local:MapView x:Name="Map" />
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Background="#14FFF4E0" BorderBrush="#2EFFF4E0" BorderThickness="0,1,0,0" Padding="12,8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="BrowserButton" Click="OnOpenInBrowser" Margin="0,0,8,0" Focusable="False"
+                            ToolTip="Open the place on openstreetmap.org">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE774;" Margin="0,2,8,0" />
+                            <TextBlock Text="Open in browser" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SaveButton" Click="OnSave" IsEnabled="False" Focusable="False"
+                            ToolTip="Save the map as it is now, as a PNG picture (Ctrl+S)">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,2,8,0" />
+                            <TextBlock x:Name="SaveLabel" Text="Save image…" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="StatusText" VerticalAlignment="Center" Foreground="#BDB4A6" FontSize="12" TextTrimming="CharacterEllipsis"
+                           Text="Zoom and drag the map to frame it, then save it." />
+            </DockPanel>
+        </Border>
+        <local:MapView x:Name="Map" />
+    </DockPanel>
 </Window>

@@ -69,6 +69,7 @@ public partial class ProjectionWindow : Window
         if (_map is null)
         {
             _map = new MapView();
+            _map.CloseRequested += HideMap; // L pressed with the map clicked
             MapHost.Child = _map;
         }
         MapCaption.Text = location is null ? name : $"{name}  ·  {location}   (M closes the map)";
@@ -76,7 +77,12 @@ public partial class ProjectionWindow : Window
         MapLayer.Visibility = Visibility.Visible;
     }
 
-    public void HideMap() => MapLayer.Visibility = Visibility.Collapsed;
+    public void HideMap()
+    {
+        _map?.Pause();
+        MapLayer.Visibility = Visibility.Collapsed;
+        Focus();
+    }
 
     public bool ToggleBlackout()
     {

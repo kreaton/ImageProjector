@@ -7,35 +7,83 @@
 <style>
     html, body, #map { height: 100%; margin: 0; background: #16130f; }
     .leaflet-container { background: #221d17; }
+    /* Covers the map while its tiles load, so a grey grid never passes for the map. */
+    #loading {
+        position: absolute; inset: 0; z-index: 1000; display: none;
+        align-items: center; justify-content: center; text-align: center;
+        background: #16130f; color: #bdb4a6;
+        font: 16px "Segoe UI Variable Text", "Segoe UI", sans-serif; line-height: 1.5;
+    }
+    #loading.on { display: flex; }
+    #loading b { color: #f4c46e; font-weight: 600; }
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div id="loading"><div id="loadingText"></div></div>
 <script src="leaflet.js"></script>
 <script>
-    // Moves the marker without reloading anything: the map window calls showLocation for each file.
+    // Moves the marker without reloading anything: the app calls showLocation for each slide.
     const StartZoom = 16;
     const map = L.map('map', { fadeAnimation: false });
     map.attributionControl.setPrefix(false);
-    const report = text => window.chrome?.webview?.postMessage(text);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const post = message => window.chrome?.webview?.postMessage(message);
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).on('load', () => report('all tiles loaded'))
-      .on('tileerror', () => report('a tile failed'))
-      .addTo(map);
+    }).addTo(map);
     const marker = L.marker([0, 0]);
     let started = false;
 
-    window.showLocation = (latitude, longitude) => {
+    // The loading text counts on from the seconds the app had already waited for the browser to start.
+    const loading = document.getElementById('loading');
+    const loadingText = document.getElementById('loadingText');
+    let loadingSince = 0, loadingTimer = 0;
+    const renderLoading = () => {
+        const seconds = Math.floor((Date.now() - loadingSince) / 1000);
+        loadingText.innerHTML = `Loading a map can be slow – <b>${seconds} ${seconds === 1 ? 'second' : 'seconds'}</b>.<br>Press L to cancel.`;
+    };
+    // The text only comes up when loading takes a moment, so a map from the cache doesn't flash it.
+    let pending = false, showTimer = 0;
+    const startLoading = alreadyWaited => {
+        loadingSince = Date.now() - alreadyWaited * 1000;
+        pending = true;
+        clearTimeout(showTimer);
+        clearInterval(loadingTimer);
+        showTimer = setTimeout(() => {
+            renderLoading();
+            loading.classList.add('on');
+            loadingTimer = setInterval(renderLoading, 250);
+        }, alreadyWaited > 0.3 ? 0 : 300);
+    };
+    const doneLoading = () => {
+        if (!pending) return;
+        pending = false;
+        clearTimeout(showTimer);
+        clearInterval(loadingTimer);
+        loading.classList.remove('on');
+        post('loaded');
+    };
+    tiles.on('load', doneLoading);
+
+    window.showLocation = (latitude, longitude, alreadyWaited) => {
+        startLoading(alreadyWaited || 0);
         marker.setLatLng([latitude, longitude]);
-        // After the first file this keeps whatever zoom you chose.
+        // After the first slide this keeps whatever zoom you chose.
         map.setView([latitude, longitude], started ? map.getZoom() : StartZoom, { animate: false });
         if (!started) {
             marker.addTo(map);
             started = true;
         }
+        // Tiles already on screen or in the cache fire no new load event.
+        setTimeout(() => { if (!tiles.isLoading()) doneLoading(); }, 50);
     };
+
+    // With the map clicked, the keys go to the page rather than the app.
+    document.addEventListener('keydown', e => {
+        if (e.ctrlKey && e.key.toLowerCase() === 's') { post('save'); e.preventDefault(); }
+        else if (!e.ctrlKey && !e.altKey && (e.key === 'l' || e.key === 'L' || e.key === 'Escape')) post('close');
+    });
 </script>
 </body>
 </html>

@@ -46,6 +46,7 @@ internal sealed class AppSettings
 
     public string? LastImageFolder { get; set; }
     public string? LastTrayFolder { get; set; }
+    public string? LastMapFolder { get; set; }
     public List<string> RecentTrays { get; set; } = [];
 
     public static AppSettings Load()

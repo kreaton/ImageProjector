@@ -41,7 +41,7 @@ Press **F5** to start the show from the first slide, or **Shift+F5** from the se
 | Delete | Remove from the tray (the files stay where they are) |
 | F2 | Edit the note |
 | Enter, Ctrl+E | Open in the default program |
-| M | Show where the photo was taken on a map |
+| L | Show where the photo was taken on a map |
 | Ctrl+N, Ctrl+O | New tray, open a tray |
 | Ctrl+S, Ctrl+Shift+S | Save the tray, save it as |
 | F5, Shift+F5 | Start the show from the first, the selected slide |
@@ -54,7 +54,7 @@ During the show, in either window:
 | → ↓ Space Page Down, click, wheel down | Next slide |
 | ← ↑ Backspace Page Up, right-click, wheel up | Previous slide |
 | Home, End | First, last slide |
-| M | The map over the slide, on and off |
+| L | The map over the slide, on and off |
 | P | Advance automatically; then pause and go on |
 | N | Notes on the screen, on and off |
 | B | Blank the screen, like a hand in front of the lens |
@@ -99,7 +99,9 @@ Choose what plays at each slide change:
 
 ## The map
 
-A photo with a GPS position in its EXIF, as most phone photos have, shows where it was taken in the tray. **M**, or the **Map** button, opens OpenStreetMap in a small window that follows the selection until you close it. During the show, **M** lays the map over the slide on the screen and moves with it from slide to slide, until you press **M** again.
+A photo with a GPS position in its EXIF, as most phone photos have, shows where it was taken in the tray. **L** (for location), or the **Map** button, opens OpenStreetMap in a small window that follows the selection until you close it. Zoom and drag it to frame the place, then **Save image…** (Ctrl+S) keeps the map as a PNG, marker and credits included. During the show, **L** lays the map over the slide on the screen and moves with it from slide to slide, until you press **L** again.
+
+A map can take a while to load. Until it has, a counter shows how many seconds it has been waiting, and **L** cancels it; after 30 seconds without a map it offers to open the place in your browser instead.
 
 Map tiles come from openstreetmap.org, so which part of the map you're looking at goes there, but only while a map is open. The update check contacts GitHub when the app starts, and when you choose **Check for updates**. Nothing else leaves the PC. The map needs the WebView2 runtime that comes with Windows 11; without it, or offline, it offers to open the place in your browser. The map page itself is drawn by [Leaflet](https://leafletjs.com) 1.9.4, in `ImageProjector.Wpf\Map`.
 

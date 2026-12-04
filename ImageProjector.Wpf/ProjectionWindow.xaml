@@ -55,7 +55,7 @@
             <TextBlock x:Name="NoteText" FontSize="26" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="1400" />
         </Border>
 
-        <!-- M lays the map of where the photo was taken over the slide. The map is created the first time it's opened. -->
+        <!-- L lays the map of where the photo was taken over the slide. The map is created the first time it's opened. -->
         <Grid x:Name="MapLayer" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1*" />

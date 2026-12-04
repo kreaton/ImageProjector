@@ -148,7 +148,7 @@
                     <TextBlock x:Name="DateLine" Text="{Binding DateText}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0" />
                     <TextBlock Text="{Binding Folder}" FontSize="11" Foreground="{StaticResource TextTertiary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0" Visibility="{Binding HasLocation, Converter={StaticResource BoolToVis}}"
-                                ToolTip="Where the photo was taken. M shows it on a map.">
+                                ToolTip="Where the photo was taken. L shows it on a map.">
                         <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE81D;" FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,2,6,0" />
                         <TextBlock Text="{Binding LocationText}" FontSize="12" Foreground="{StaticResource TextSecondary}" />
                     </StackPanel>
@@ -237,7 +237,7 @@
                 <MenuItem Header="_Open in default program" InputGestureText="Ctrl+E" Click="OnOpenExternal" />
                 <MenuItem Header="Show in _folder" Click="OnShowInFolder" />
                 <MenuItem Header="Edit _note" InputGestureText="F2" Click="OnEditNote" />
-                <MenuItem Header="Show on _map" InputGestureText="M" Click="OnShowMap" />
+                <MenuItem Header="Show on _map" InputGestureText="L" Click="OnShowMap" />
             </MenuItem>
             <MenuItem Header="_Show">
                 <MenuItem Header="Project from _start" InputGestureText="F5" Click="OnProjectFromStart" />
@@ -317,7 +317,7 @@
                                 <MenuItem Header="Open in default program" InputGestureText="Ctrl+E" Click="OnOpenExternal" />
                                 <MenuItem Header="Show in folder" Click="OnShowInFolder" />
                                 <MenuItem Header="Edit note" InputGestureText="F2" Click="OnEditNote" />
-                                <MenuItem Header="Show on map" InputGestureText="M" Click="OnShowMap" />
+                                <MenuItem Header="Show on map" InputGestureText="L" Click="OnShowMap" />
                                 <Separator />
                                 <MenuItem Header="Move up" InputGestureText="Ctrl+Up" Click="OnMoveUp" />
                                 <MenuItem Header="Move down" InputGestureText="Ctrl+Down" Click="OnMoveDown" />
@@ -373,7 +373,7 @@
                                         <TextBlock Text="Show in folder" />
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource SmallPill}" Click="OnShowMap" Margin="8,0,0,0" ToolTip="Show where the photo was taken (M)"
+                                <Button Style="{StaticResource SmallPill}" Click="OnShowMap" Margin="8,0,0,0" ToolTip="Show where the photo was taken (L)"
                                         IsEnabled="{Binding HasLocation}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource ButtonIcon}" Text="&#xE81D;" FontSize="12" />
