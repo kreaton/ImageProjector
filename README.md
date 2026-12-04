@@ -15,7 +15,7 @@
 
 Fill a slide tray with photos, put them in order, dim the lights and click through, on your TV or a projector if you have one, while the tray stays on your own screen.
 
-![ImageProjector: a slide tray with numbered slide mounts, notes and a photo's location, next to the selected slide and the projector settings](images/screenshot.png)
+![ImageProjector: a slide tray with numbered slide mounts, notes and a photo's location, next to the selected slide's note and the projector settings: slide change, sound, notes, date on the photo, running time, Retro mode and white light](images/screenshot.png)
 
 ## Install
 
