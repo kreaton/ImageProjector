@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ImageProjector.Core/ImageProjector.Core.csproj" />
+  <Project Path="ImageProjector.Tests/ImageProjector.Tests.csproj" />
+  <Project Path="ImageProjector.Wpf/ImageProjector.Wpf.csproj" />
+</Solution>
