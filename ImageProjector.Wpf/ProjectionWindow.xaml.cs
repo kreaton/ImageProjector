@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -17,6 +19,10 @@ public partial class ProjectionWindow : Window
     private readonly MonitorInfo _monitor;
     private readonly DispatcherTimer _cursorTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(1.8) };
+    private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly Stopwatch _runTime = Stopwatch.StartNew();
+    private DateTime? _date;
+    private bool _showDate;
     private bool _hasSlide;
     private bool _blackedOut;
 
@@ -38,6 +44,8 @@ public partial class ProjectionWindow : Window
         _cursorTimer.Tick += (_, _) => { _cursorTimer.Stop(); Cursor = Cursors.None; };
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Fade(ToastBorder, 0, 400); };
         _cursorTimer.Start();
+        _clockTimer.Tick += (_, _) => UpdateRunClock();
+        Closed += (_, _) => _clockTimer.Stop();
     }
 
     /// <summary>The largest picture worth decoding: the screen's size in pixels.</summary>
@@ -52,6 +60,45 @@ public partial class ProjectionWindow : Window
     public bool ShowVignette
     {
         set => VignetteLayer.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The file date in the photo's corner, on or off.</summary>
+    public bool ShowDate
+    {
+        set { _showDate = value; UpdateDateStamp(); }
+    }
+
+    /// <summary>How long the show has run, in the top right corner, on or off.</summary>
+    public bool ShowRunTime
+    {
+        set
+        {
+            RunClockBorder.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+            if (value) { UpdateRunClock(); _clockTimer.Start(); }
+            else _clockTimer.Stop();
+        }
+    }
+
+    private void UpdateRunClock()
+    {
+        var t = _runTime.Elapsed;
+        RunClock.Text = $"{(int)t.TotalHours:00}:{t.Minutes:00}:{t.Seconds:00}";
+    }
+
+    private void UpdateDateStamp()
+    {
+        DateStamp.Text = _date is { } d
+            ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + Environment.NewLine + d.ToString("HH:mm:ss", CultureInfo.InvariantCulture)
+            : "";
+        DateStamp.Visibility = _showDate && _date is not null && Picture.Source is not null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // The date grows with the picture, as it would on a print.
+    private void OnFrameSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var size = Math.Max(12, Math.Min(e.NewSize.Width, e.NewSize.Height) * 0.034);
+        DateStamp.FontSize = size;
+        DateStamp.Margin = new Thickness(0, 0, size * 1.1, size * 0.8);
     }
 
     public void SetNote(string? note, bool visible)
@@ -72,7 +119,7 @@ public partial class ProjectionWindow : Window
             _map.CloseRequested += HideMap; // L pressed with the map clicked
             MapHost.Child = _map;
         }
-        MapCaption.Text = location is null ? name : $"{name}  ·  {location}   (M closes the map)";
+        MapCaption.Text = location is null ? name : $"{name}  ·  {location}   (L closes the map)";
         _map.ShowLocation(location);
         MapLayer.Visibility = Visibility.Visible;
     }
@@ -100,7 +147,7 @@ public partial class ProjectionWindow : Window
     }
 
     /// <summary>Changes to the slide with the transition; the task ends when the slide is in place.</summary>
-    public async Task ShowSlideAsync(BitmapSource? image, string name, TransitionKind kind, int totalMs)
+    public async Task ShowSlideAsync(BitmapSource? image, string name, DateTime? date, TransitionKind kind, int totalMs)
     {
         if (!_hasSlide)
         {
@@ -108,7 +155,7 @@ public partial class ProjectionWindow : Window
             _hasSlide = true;
             if (kind == TransitionKind.Cut)
             {
-                Put(image, name);
+                Put(image, name, date);
                 return;
             }
         }
@@ -117,7 +164,7 @@ public partial class ProjectionWindow : Window
             switch (kind)
             {
                 case TransitionKind.Cut:
-                    Put(image, name);
+                    Put(image, name, date);
                     return;
 
                 case TransitionKind.Fade:
@@ -137,7 +184,7 @@ public partial class ProjectionWindow : Window
             }
         }
 
-        Put(image, name);
+        Put(image, name, date);
 
         if (kind == TransitionKind.Fade)
         {
@@ -155,9 +202,11 @@ public partial class ProjectionWindow : Window
         }
     }
 
-    private void Put(BitmapSource? image, string name)
+    private void Put(BitmapSource? image, string name, DateTime? date)
     {
         Picture.Source = image;
+        _date = date;
+        UpdateDateStamp();
         Missing.Visibility = image is null ? Visibility.Visible : Visibility.Collapsed;
         MissingName.Text = name;
         Carrier.Visibility = Visibility.Visible;

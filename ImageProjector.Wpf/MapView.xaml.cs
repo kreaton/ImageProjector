@@ -12,8 +12,8 @@ namespace ImageProjector.Wpf;
 /// <summary>
 /// OpenStreetMap with a marker on one location, drawn by a local page (Map\map.html) in WebView2.
 /// It moves the marker without reloading, so stepping through slides keeps the map quick.
-/// While a map loads, a counter shows how long it has taken: first here, until the browser engine
-/// has started, then on the page itself, as the browser covers anything WPF draws over it.
+/// While a map loads, a note says so: first here, until the browser engine has started, then on
+/// the page itself, as the browser covers anything WPF draws over it. After a while it gives up.
 /// </summary>
 public partial class MapView : UserControl
 {
@@ -94,11 +94,8 @@ public partial class MapView : UserControl
         _shown = null; // so showing it again starts the loading text afresh
     }
 
-    private void ShowLoadingMessage()
-    {
-        var seconds = (int)_loadClock.Elapsed.TotalSeconds;
-        ShowMessage("\uE81D", $"Loading a map can be slow – {seconds} {(seconds == 1 ? "second" : "seconds")}.\nPress L to cancel.");
-    }
+    private void ShowLoadingMessage() =>
+        ShowMessage("\uE81D", "Loading a map can be slow.\nPress L to cancel.");
 
     private void OnTick(object? sender, EventArgs e)
     {
@@ -115,7 +112,6 @@ public partial class MapView : UserControl
             BrowserButton.Visibility = Visibility.Visible;
             return;
         }
-        ShowLoadingMessage();
     }
 
     private void ShowMessage(string glyph, string text)

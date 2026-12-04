@@ -41,6 +41,10 @@ internal sealed class AppSettings
     public string? SoundFile { get; set; }
     public double Volume { get; set; } = 0.8;
     public bool ShowNotesOnScreen { get; set; }
+    /// <summary>The file date in the photo's corner, like the date back of an old camera.</summary>
+    public bool ShowDateOnScreen { get; set; }
+    /// <summary>How long the show has been running, in the screen's top right corner.</summary>
+    public bool ShowRunTime { get; set; }
     public bool LampVignette { get; set; } = true;
     public bool IncludeSubfolders { get; set; } = true;
 

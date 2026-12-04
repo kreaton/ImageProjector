@@ -456,6 +456,8 @@
                             </DockPanel>
 
                             <CheckBox x:Name="NotesBox" Content="Show notes on the screen (N)" Margin="0,12,0,0" Click="OnSettingChanged" />
+                            <CheckBox x:Name="DateBox" Content="Show the file date on the photo (D)" Margin="0,6,0,0" Click="OnSettingChanged" />
+                            <CheckBox x:Name="RunTimeBox" Content="Show how long the show has run (T)" Margin="0,6,0,0" Click="OnSettingChanged" />
                             <CheckBox x:Name="VignetteBox" Content="Lamp vignette at the edges" Margin="0,6,0,0" Click="OnSettingChanged" />
                         </StackPanel>
                     </Border>

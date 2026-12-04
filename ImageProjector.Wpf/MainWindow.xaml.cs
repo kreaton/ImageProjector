@@ -880,6 +880,16 @@ public partial class MainWindow : Window
                 OnSettingChanged(NotesBox, new RoutedEventArgs());
                 _projection?.Toast(_settings.ShowNotesOnScreen ? "Notes on the screen" : "Notes hidden");
                 return true;
+            case Key.D:
+                DateBox.IsChecked = !(DateBox.IsChecked == true);
+                OnSettingChanged(DateBox, new RoutedEventArgs());
+                _projection?.Toast(_settings.ShowDateOnScreen ? "File date on the photo" : "Date hidden");
+                return true;
+            case Key.T:
+                RunTimeBox.IsChecked = !(RunTimeBox.IsChecked == true);
+                OnSettingChanged(RunTimeBox, new RoutedEventArgs());
+                _projection?.Toast(_settings.ShowRunTime ? "Running time on the screen" : "Running time hidden");
+                return true;
             case Key.B or Key.OemPeriod:
                 if (_projection?.ToggleBlackout() == true) _projection.Toast("Screen blank – B to show it again");
                 return true;
@@ -925,6 +935,8 @@ public partial class MainWindow : Window
         {
             KeyHandler = HandleShowKey,
             ShowVignette = _settings.LampVignette,
+            ShowDate = _settings.ShowDateOnScreen,
+            ShowRunTime = _settings.ShowRunTime,
         };
         _projection.StepRequested += step => Step(step);
         _projection.Closed += OnProjectionClosed;
@@ -1033,7 +1045,7 @@ public partial class MainWindow : Window
                 UpdateShowStatus();
 
                 _projection.SetNote(null, false);
-                await _projection.ShowSlideAsync(image, slide.Name, _settings.Transition, _settings.TransitionMs);
+                await _projection.ShowSlideAsync(image, slide.Name, slide.FileDate, _settings.Transition, _settings.TransitionMs);
                 _projection?.SetNote(slide.Note, _settings.ShowNotesOnScreen);
                 if (_projection?.IsMapOpen == true)
                     _projection.ShowMap(slide.Location, slide.Name);
@@ -1174,6 +1186,8 @@ public partial class MainWindow : Window
         AutoBox.IsChecked = _settings.AutoAdvance;
         LoopBox.IsChecked = _settings.Loop;
         NotesBox.IsChecked = _settings.ShowNotesOnScreen;
+        DateBox.IsChecked = _settings.ShowDateOnScreen;
+        RunTimeBox.IsChecked = _settings.ShowRunTime;
         VignetteBox.IsChecked = _settings.LampVignette;
         SoundFileBox.Text = _settings.SoundFile ?? "";
         SubfoldersMenu.IsChecked = _settings.IncludeSubfolders;
@@ -1209,12 +1223,16 @@ public partial class MainWindow : Window
         _settings.Loop = LoopBox.IsChecked == true;
         _settings.Volume = VolumeSlider.Value;
         _settings.ShowNotesOnScreen = NotesBox.IsChecked == true;
+        _settings.ShowDateOnScreen = DateBox.IsChecked == true;
+        _settings.ShowRunTime = RunTimeBox.IsChecked == true;
         _settings.LampVignette = VignetteBox.IsChecked == true;
         UpdateSettingTexts();
 
         if (_projection is not null)
         {
             _projection.ShowVignette = _settings.LampVignette;
+            _projection.ShowDate = _settings.ShowDateOnScreen;
+            _projection.ShowRunTime = _settings.ShowRunTime;
             _projection.SetNote(_current?.Note, _settings.ShowNotesOnScreen);
             if (autoWas != (_settings.AutoAdvance, _settings.IntervalSeconds))
             {
@@ -1291,6 +1309,8 @@ public partial class MainWindow : Window
             ("L", "Location map over the slide, on and off"),
             ("P", "Automatic advance on; pause; go on"),
             ("N", "Notes on the screen, on and off"),
+            ("D", "File date on the photo, on and off"),
+            ("T", "Running time since the show started, on and off"),
             ("B", "Blank the screen"),
             ("Esc", "Stop the show"),
             ("Double-click a slide", "Jump to it"),

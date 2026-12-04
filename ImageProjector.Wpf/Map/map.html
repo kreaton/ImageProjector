@@ -35,32 +35,20 @@
     const marker = L.marker([0, 0]);
     let started = false;
 
-    // The loading text counts on from the seconds the app had already waited for the browser to start.
+    // Covers the map while it loads. It only comes up when loading takes a moment,
+    // so a map from the cache doesn't flash it.
     const loading = document.getElementById('loading');
-    const loadingText = document.getElementById('loadingText');
-    let loadingSince = 0, loadingTimer = 0;
-    const renderLoading = () => {
-        const seconds = Math.floor((Date.now() - loadingSince) / 1000);
-        loadingText.innerHTML = `Loading a map can be slow – <b>${seconds} ${seconds === 1 ? 'second' : 'seconds'}</b>.<br>Press L to cancel.`;
-    };
-    // The text only comes up when loading takes a moment, so a map from the cache doesn't flash it.
+    document.getElementById('loadingText').innerHTML = 'Loading a map can be slow.<br>Press <b>L</b> to cancel.';
     let pending = false, showTimer = 0;
     const startLoading = alreadyWaited => {
-        loadingSince = Date.now() - alreadyWaited * 1000;
         pending = true;
         clearTimeout(showTimer);
-        clearInterval(loadingTimer);
-        showTimer = setTimeout(() => {
-            renderLoading();
-            loading.classList.add('on');
-            loadingTimer = setInterval(renderLoading, 250);
-        }, alreadyWaited > 0.3 ? 0 : 300);
+        showTimer = setTimeout(() => loading.classList.add('on'), alreadyWaited > 0.3 ? 0 : 300);
     };
     const doneLoading = () => {
         if (!pending) return;
         pending = false;
         clearTimeout(showTimer);
-        clearInterval(loadingTimer);
         loading.classList.remove('on');
         post('loaded');
     };

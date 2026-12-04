@@ -29,7 +29,18 @@
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="Shift" />
             </Grid.RenderTransform>
-            <Image x:Name="Picture" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+            <!-- The frame is the size of the picture as shown, so the date sits in the photo's own corner. -->
+            <Grid x:Name="Frame" HorizontalAlignment="Center" VerticalAlignment="Center" SizeChanged="OnFrameSizeChanged">
+                <Image x:Name="Picture" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                <!-- The date, printed into the corner like the date back of an old camera. -->
+                <TextBlock x:Name="DateStamp" HorizontalAlignment="Right" VerticalAlignment="Bottom" TextAlignment="Right"
+                           FontFamily="Consolas" FontWeight="Bold" Foreground="#FFFFB43A" Opacity="0.92"
+                           IsHitTestVisible="False" Visibility="Collapsed">
+                    <TextBlock.Effect>
+                        <DropShadowEffect Color="#FFFF7A00" ShadowDepth="0" BlurRadius="7" Opacity="0.85" />
+                    </TextBlock.Effect>
+                </TextBlock>
+            </Grid>
             <!-- For a slide whose file is gone or can't be decoded. -->
             <StackPanel x:Name="Missing" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEB9F;" FontSize="96" Foreground="#806A5A"
@@ -77,6 +88,12 @@
                 </DockPanel>
             </Border>
         </Grid>
+
+        <!-- How long the show has been running, for keeping to time. -->
+        <Border x:Name="RunClockBorder" Background="#90000000" CornerRadius="8" Padding="12,4" Margin="0,24,28,0"
+                HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="Collapsed">
+            <TextBlock x:Name="RunClock" FontFamily="Consolas" FontSize="24" Foreground="#E0E9E1CD" Text="00:00:00" />
+        </Border>
 
         <!-- B blanks the screen, like putting a hand in front of the lens. -->
         <Rectangle x:Name="Blackout" Fill="Black" Opacity="0" IsHitTestVisible="False" />
