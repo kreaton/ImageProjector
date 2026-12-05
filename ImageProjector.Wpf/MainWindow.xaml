@@ -203,9 +203,9 @@
     <Grid>
     <DockPanel x:Name="MainLayer">
         <DockPanel DockPanel.Dock="Top">
-            <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Padding="10,6" Margin="0,4,12,0" Focusable="False"
+            <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Width="30" Height="30" Padding="0" Margin="0,4,12,0" Focusable="False"
                     Click="OnAbout" ToolTip="About Image Projector">
-                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE946;" FontSize="15" Margin="0,1,0,0" />
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE946;" FontSize="15" />
             </Button>
         <Menu Padding="6,2">
             <MenuItem Header="_File">

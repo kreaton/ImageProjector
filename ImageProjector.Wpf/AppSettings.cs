@@ -30,6 +30,9 @@ internal sealed class AppSettings
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ImageProjector");
     private static readonly string FilePath = Path.Combine(Folder, "settings.json");
 
+    /// <summary>The slide projector recording that comes with the app, the starting choice for "My own sound file".</summary>
+    public static readonly string BundledSoundFile = Path.Combine(AppContext.BaseDirectory, "Assets", "slide-projector.wav");
+
     /// <summary>The device name of the screen to project on, such as \\.\DISPLAY2.</summary>
     public string? ScreenDevice { get; set; }
     public TransitionKind Transition { get; set; } = TransitionKind.Projector;
@@ -39,7 +42,7 @@ internal sealed class AppSettings
     public int IntervalSeconds { get; set; } = 8;
     public bool Loop { get; set; }
     public SoundKind Sound { get; set; } = SoundKind.BuiltIn;
-    public string? SoundFile { get; set; }
+    public string? SoundFile { get; set; } = BundledSoundFile;
     public double Volume { get; set; } = 0.8;
     public bool ShowNotesOnScreen { get; set; }
     /// <summary>The file date in the photo's corner, like the date back of an old camera.</summary>
@@ -63,6 +66,8 @@ internal sealed class AppSettings
         {
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();
             settings.RecentTrays ??= [];
+            if (string.IsNullOrWhiteSpace(settings.SoundFile))
+                settings.SoundFile = BundledSoundFile;
             settings.TransitionMs = Math.Clamp(settings.TransitionMs, 100, 4000);
             settings.IntervalSeconds = Math.Clamp(settings.IntervalSeconds, 1, 3600);
             settings.Volume = Math.Clamp(settings.Volume, 0, 1);

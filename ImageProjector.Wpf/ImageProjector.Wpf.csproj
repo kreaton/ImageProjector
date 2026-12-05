@@ -32,6 +32,8 @@
   <ItemGroup>
     <!-- The map page, with Leaflet 1.9.4. -->
     <Content Include="Map\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A recording of a slide projector, the starting choice for "My own sound file". -->
+    <Content Include="Assets\slide-projector.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
