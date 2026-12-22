@@ -27,6 +27,8 @@ The installer isn't code-signed and not many people have downloaded it yet, so e
 
 The [illustrated install guide](https://kreaton.github.io/WindowsApps/#install) shows each step, and also covers [other blockers](https://kreaton.github.io/WindowsApps/#blocked) such as Smart App Control, antivirus and work PCs.
 
+**You only need to install it once: the app updates itself.** It checks for a newer version each time it starts, downloads it in the background and installs it when you close the app.
+
 ## Using it
 
 Drag photos or whole folders onto the window, or use **Add images** and **Add folder**. A folder adds its pictures sorted like File Explorer, then those in its subfolders; untick **Include subfolders** in the File menu to leave them out. JPEG, PNG, GIF, BMP, TIFF and WebP show as pictures, and so do HEIC and AVIF when Windows has their extensions installed. Photos are turned the right way up from their EXIF.
