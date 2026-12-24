@@ -12,8 +12,6 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ImageProjector.Core;
 using Microsoft.Win32;
-using Velopack;
-using Velopack.Sources;
 
 namespace ImageProjector.Wpf;
 
@@ -24,7 +22,6 @@ public partial class MainWindow : Window
     private const string BuyMeACoffeeUrl = "https://www.buymeacoffee.com/phejndorf";
     private const string SlideDragFormat = "ImageProjector.SlideIndexes";
 
-    private readonly UpdateManager _updateManager = new(new GithubSource(RepoUrl, accessToken: null, prerelease: false));
     private MapWindow? _mapWindow;
 
     private readonly ObservableCollection<Slide> _slides = [];
@@ -1477,7 +1474,7 @@ public partial class MainWindow : Window
 
     private async void OnCheckForUpdates(object sender, RoutedEventArgs e)
     {
-        if (!_updateManager.IsInstalled)
+        if (!Updater.IsAvailable)
         {
             MessageBox.Show(this, "Updates are only available in the installed app.", "Check for updates", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
@@ -1486,26 +1483,25 @@ public partial class MainWindow : Window
         AboutUpdateButton.IsEnabled = false;
         try
         {
-            var newVersion = await _updateManager.CheckForUpdatesAsync();
-            if (newVersion is null)
+            if (await Updater.DownloadLatestAsync() is not { } update)
             {
                 MessageBox.Show(this, "You have the latest version.", "Check for updates", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
+            if (Updater.IsAnotherCopyRunning())
+            {
+                MessageBox.Show(this,
+                    $"Version {update.Version} is ready. It installs when you close all open copies of the app.",
+                    "Check for updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
             var confirm = MessageBox.Show(this,
-                $"Version {newVersion.TargetFullRelease.Version} is available. Download and install it now?",
+                $"Version {update.Version} is ready. Do you want to restart the app and install it now?\n\nIf you choose No, it installs when you close the app.",
                 "Check for updates", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes)
-                return;
-            if (!ConfirmDiscard())
-                return;
-
-            await _updateManager.DownloadUpdatesAsync(newVersion);
-
-            // The restart ends the process without raising Closing, which is where settings are saved.
-            _settings.Save();
-            _updateManager.ApplyUpdatesAndRestart(newVersion);
+            if (confirm == MessageBoxResult.Yes)
+                Updater.CloseAndInstall(this);
         }
         catch (Exception ex)
         {
