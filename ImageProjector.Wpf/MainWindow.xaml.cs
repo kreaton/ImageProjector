@@ -102,6 +102,21 @@ public partial class MainWindow : Window
 
     private void OnExit(object sender, RoutedEventArgs e) => Close();
 
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        bool maximized = WindowState == WindowState.Maximized;
+        // Windows makes a maximized window a little larger than the screen.
+        Root.Margin = maximized ? new Thickness(7) : default;
+        MaximizeButton.Content = maximized ? "\uE923" : "\uE922";
+        MaximizeButton.ToolTip = maximized ? "Restore" : "Maximize";
+        base.OnStateChanged(e);
+    }
+
     // ───────────────────────── The tray ─────────────────────────
 
     private void OnSlidesChanged(object? sender, NotifyCollectionChangedEventArgs e)

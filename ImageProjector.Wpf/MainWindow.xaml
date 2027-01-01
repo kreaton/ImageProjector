@@ -16,6 +16,10 @@
         DragEnter="OnWindowDragOver"
         DragOver="OnWindowDragOver"
         Drop="OnWindowDrop">
+    <!-- Our own title bar inside a normal window. The glass covers the whole window, as the theme's background needs. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" GlassFrameThickness="-1" ResizeBorderThickness="6" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
@@ -30,6 +34,46 @@
         <SolidColorBrush x:Key="DangerBrush" Color="#E5484D" />
         <SolidColorBrush x:Key="MountBrush" Color="#E9E1CD" />
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <!-- Minimize, maximize and close: flat and square, close turns red. -->
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Box" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#33FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#4DFFFFFF" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="Tag" Value="close" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Box" Property="Background" Value="#E81123" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The theme's menu needs 49 pixels; the negative margin takes up its spare room, so it fits the title bar. -->
+        <DataTemplate x:Key="BarMenuHeader">
+            <AccessText Text="{Binding}" Margin="0,-5" />
+        </DataTemplate>
 
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource CardBrush}" />
@@ -200,59 +244,88 @@
         </Style>
     </Window.Resources>
 
-    <Grid>
-    <DockPanel x:Name="MainLayer">
-        <DockPanel DockPanel.Dock="Top">
-            <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Width="30" Height="30" Padding="0" Margin="0,4,12,0" Focusable="False"
-                    Click="OnAbout" ToolTip="About Image Projector">
+    <DockPanel x:Name="Root">
+    <!-- Title bar in the walnut of the projector on the app icon, with the menus. It stays outside the cards for
+         F1 and About, so the window can be moved and closed while one is open; the menus are off then. -->
+    <DockPanel x:Name="TitleBar" DockPanel.Dock="Top" Height="40">
+        <DockPanel.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#4E301A" />
+                <GradientStop Color="#85562F" Offset="1" />
+            </LinearGradientBrush>
+        </DockPanel.Background>
+        <Button DockPanel.Dock="Right" Style="{StaticResource CaptionButton}" Content="&#xE8BB;" Tag="close" ToolTip="Close" Click="OnExit" />
+        <Button x:Name="MaximizeButton" DockPanel.Dock="Right" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="Maximize" Click="OnMaximizeClick" />
+        <Button DockPanel.Dock="Right" Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="Minimize" Click="OnMinimizeClick" />
+        <Image Source="Assets/projector.png" Width="28" Height="28" Margin="11,0,4,0" RenderOptions.BitmapScalingMode="HighQuality" />
+        <DockPanel>
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=AboutOverlay}" Value="Visible">
+                            <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=KeysOverlay}" Value="Visible">
+                            <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <Button DockPanel.Dock="Right" Style="{StaticResource PillButton}" Width="30" Height="30" Padding="0" Margin="8,0,10,0" Focusable="False"
+                    Foreground="White" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnAbout" ToolTip="About Image Projector">
                 <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE946;" FontSize="15" />
             </Button>
-        <Menu Padding="6,2">
-            <MenuItem Header="_File">
-                <MenuItem Header="_New tray" InputGestureText="Ctrl+N" Click="OnNewTray" />
-                <MenuItem Header="_Open tray…" InputGestureText="Ctrl+O" Click="OnOpenTray" />
-                <MenuItem x:Name="RecentMenu" Header="_Recent trays" />
-                <MenuItem Header="_Save tray" InputGestureText="Ctrl+S" Click="OnSaveTray" />
-                <MenuItem Header="Save tray _as…" InputGestureText="Ctrl+Shift+S" Click="OnSaveTrayAs" />
-                <Separator />
-                <MenuItem Header="Add _images…" InputGestureText="Ctrl+I" Click="OnAddImages" />
-                <MenuItem Header="Add _folder…" InputGestureText="Ctrl+Shift+I" Click="OnAddFolder" />
-                <MenuItem x:Name="SubfoldersMenu" Header="Include _subfolders when adding a folder" IsCheckable="True" Click="OnSubfoldersToggled" />
-                <Separator />
-                <MenuItem Header="E_xit" InputGestureText="Alt+F4" Click="OnExit" />
-            </MenuItem>
-            <MenuItem Header="_Edit">
-                <MenuItem Header="Move _up" InputGestureText="Ctrl+Up" Click="OnMoveUp" />
-                <MenuItem Header="Move _down" InputGestureText="Ctrl+Down" Click="OnMoveDown" />
-                <MenuItem Header="Move to _start" InputGestureText="Ctrl+Home" Click="OnMoveToStart" />
-                <MenuItem Header="Move to _end" InputGestureText="Ctrl+End" Click="OnMoveToEnd" />
-                <Separator />
-                <MenuItem Header="_Remove from tray" InputGestureText="Del" Click="OnRemove" />
-                <MenuItem Header="Delete picture _file…" InputGestureText="Ctrl+Del" Click="OnDeleteFiles" />
-                <MenuItem Header="Remove _missing pictures" Click="OnRemoveMissing" ToolTip="Look for slides whose picture has been deleted, moved or renamed, and take them out of the tray" />
-                <MenuItem Header="Select _all" InputGestureText="Ctrl+A" Click="OnSelectAll" />
-                <Separator />
-                <MenuItem Header="Sort by _name" Click="OnSortByName" />
-                <MenuItem Header="Sort by file _date" Click="OnSortByDate" />
-                <MenuItem Header="Re_verse order" Click="OnReverse" />
-                <Separator />
-                <MenuItem Header="_Open in default program" InputGestureText="Ctrl+E" Click="OnOpenExternal" />
-                <MenuItem Header="Show in _folder" Click="OnShowInFolder" />
-                <MenuItem Header="Edit _note" InputGestureText="F2" Click="OnEditNote" />
-                <MenuItem Header="Show on _map" InputGestureText="L" Click="OnShowMap" />
-            </MenuItem>
-            <MenuItem Header="_Show">
-                <MenuItem Header="Project from _start" InputGestureText="F5" Click="OnProjectFromStart" />
-                <MenuItem Header="Project from _selected slide" InputGestureText="Shift+F5" Click="OnProjectFromSelected" />
-                <MenuItem Header="S_top projecting" InputGestureText="Esc" Click="OnStopProjecting" />
-            </MenuItem>
-            <MenuItem Header="_Help">
-                <MenuItem Header="_Keyboard overview" InputGestureText="F1" Click="OnShowKeys" />
-                <MenuItem Header="_About Image Projector" Click="OnAbout" />
-            </MenuItem>
-        </Menu>
+            <Menu Padding="0" VerticalAlignment="Center" Foreground="White" WindowChrome.IsHitTestVisibleInChrome="True">
+                <MenuItem Header="_File" HeaderTemplate="{StaticResource BarMenuHeader}">
+                    <MenuItem Header="_New tray" InputGestureText="Ctrl+N" Click="OnNewTray" />
+                    <MenuItem Header="_Open tray…" InputGestureText="Ctrl+O" Click="OnOpenTray" />
+                    <MenuItem x:Name="RecentMenu" Header="_Recent trays" />
+                    <MenuItem Header="_Save tray" InputGestureText="Ctrl+S" Click="OnSaveTray" />
+                    <MenuItem Header="Save tray _as…" InputGestureText="Ctrl+Shift+S" Click="OnSaveTrayAs" />
+                    <Separator />
+                    <MenuItem Header="Add _images…" InputGestureText="Ctrl+I" Click="OnAddImages" />
+                    <MenuItem Header="Add _folder…" InputGestureText="Ctrl+Shift+I" Click="OnAddFolder" />
+                    <MenuItem x:Name="SubfoldersMenu" Header="Include _subfolders when adding a folder" IsCheckable="True" Click="OnSubfoldersToggled" />
+                    <Separator />
+                    <MenuItem Header="E_xit" InputGestureText="Alt+F4" Click="OnExit" />
+                </MenuItem>
+                <MenuItem Header="_Edit" HeaderTemplate="{StaticResource BarMenuHeader}">
+                    <MenuItem Header="Move _up" InputGestureText="Ctrl+Up" Click="OnMoveUp" />
+                    <MenuItem Header="Move _down" InputGestureText="Ctrl+Down" Click="OnMoveDown" />
+                    <MenuItem Header="Move to _start" InputGestureText="Ctrl+Home" Click="OnMoveToStart" />
+                    <MenuItem Header="Move to _end" InputGestureText="Ctrl+End" Click="OnMoveToEnd" />
+                    <Separator />
+                    <MenuItem Header="_Remove from tray" InputGestureText="Del" Click="OnRemove" />
+                    <MenuItem Header="Delete picture _file…" InputGestureText="Ctrl+Del" Click="OnDeleteFiles" />
+                    <MenuItem Header="Remove _missing pictures" Click="OnRemoveMissing" ToolTip="Look for slides whose picture has been deleted, moved or renamed, and take them out of the tray" />
+                    <MenuItem Header="Select _all" InputGestureText="Ctrl+A" Click="OnSelectAll" />
+                    <Separator />
+                    <MenuItem Header="Sort by _name" Click="OnSortByName" />
+                    <MenuItem Header="Sort by file _date" Click="OnSortByDate" />
+                    <MenuItem Header="Re_verse order" Click="OnReverse" />
+                    <Separator />
+                    <MenuItem Header="_Open in default program" InputGestureText="Ctrl+E" Click="OnOpenExternal" />
+                    <MenuItem Header="Show in _folder" Click="OnShowInFolder" />
+                    <MenuItem Header="Edit _note" InputGestureText="F2" Click="OnEditNote" />
+                    <MenuItem Header="Show on _map" InputGestureText="L" Click="OnShowMap" />
+                </MenuItem>
+                <MenuItem Header="_Show" HeaderTemplate="{StaticResource BarMenuHeader}">
+                    <MenuItem Header="Project from _start" InputGestureText="F5" Click="OnProjectFromStart" />
+                    <MenuItem Header="Project from _selected slide" InputGestureText="Shift+F5" Click="OnProjectFromSelected" />
+                    <MenuItem Header="S_top projecting" InputGestureText="Esc" Click="OnStopProjecting" />
+                </MenuItem>
+                <MenuItem Header="_Help" HeaderTemplate="{StaticResource BarMenuHeader}">
+                    <MenuItem Header="_Keyboard overview" InputGestureText="F1" Click="OnShowKeys" />
+                    <MenuItem Header="_About Image Projector" Click="OnAbout" />
+                </MenuItem>
+            </Menu>
+            <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" Foreground="White" FontWeight="SemiBold" Margin="16,0"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
+    </DockPanel>
 
+    <Grid>
+    <DockPanel x:Name="MainLayer">
         <Border DockPanel.Dock="Bottom" Background="#14FFF4E0" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="16,7">
             <DockPanel>
                 <TextBlock x:Name="ShowStatus" DockPanel.Dock="Right" Foreground="{StaticResource AccentLightBrush}" FontSize="12" />
@@ -564,4 +637,5 @@
             </Border>
         </Grid>
     </Grid>
+    </DockPanel>
 </Window>
